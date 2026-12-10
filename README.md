@@ -62,6 +62,20 @@ terraform test     # plans against a mocked AWS provider and checks security set
 See [docs/architecture.md](docs/architecture.md) for how the pieces fit, and
 [docs/decisions/](docs/decisions/) for the choices behind them.
 
+## Deploying
+
+Nothing has been deployed yet. Once an AWS account exists:
+
+1. `cd infra`, copy `terraform.tfvars.example` to `terraform.tfvars` and set
+   `alert_email` (and `domain_name` if there is one), then `terraform apply`.
+2. In GitHub, create the `production` environment with a required reviewer.
+3. Add repository variables from `terraform output`: `AWS_DEPLOY_ROLE_ARN`,
+   `SITE_BUCKET`, `DISTRIBUTION_ID`, and `SITE_URL`.
+4. The next green CI run on `main` starts the deploy workflow, which waits for
+   approval. It assumes the deploy role through OIDC; no AWS keys are stored.
+
+See [ADR 0005](docs/decisions/0005-deploy-with-github-oidc.md).
+
 ## Known issues
 
 - The visitor counter's page widget is on branch `wip/visit-counter-widget`, not

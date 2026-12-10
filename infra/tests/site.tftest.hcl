@@ -149,3 +149,43 @@ run "counter_api_is_private_and_uncached" {
     error_message = "The counter table must be on-demand."
   }
 }
+
+run "deploy_role_trusts_only_the_production_environment" {
+  command = plan
+
+  assert {
+    condition = contains([
+      for condition in data.aws_iam_policy_document.deploy_trust.statement[0].condition :
+      condition.values[0] if condition.variable == "token.actions.githubusercontent.com:sub"
+    ], "repo:sathya-ravins/proofed-cv:environment:production")
+    error_message = "Only the production environment of this repo may assume the deploy role."
+  }
+
+  assert {
+    condition     = aws_iam_role.deploy.max_session_duration == 3600
+    error_message = "Deploy sessions should be short."
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github) == 1
+    error_message = "The GitHub OIDC provider is created by default."
+  }
+
+  assert {
+    condition     = one(aws_iam_openid_connect_provider.github).client_id_list == toset(["sts.amazonaws.com"])
+    error_message = "Tokens must be minted for STS only."
+  }
+}
+
+run "existing_oidc_provider_is_reused" {
+  command = plan
+
+  variables {
+    create_github_oidc_provider = false
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github) == 0
+    error_message = "No second provider should be planned when one already exists."
+  }
+}
