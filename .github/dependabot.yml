@@ -25,3 +25,6 @@ updates:
       # ^5 or ^6, so 7.x cannot resolve. Lift this when both widen their ranges.
       - dependency-name: typescript
         versions: [">= 6.1"]
+      # Types must match the Node major used in CI (22), not the newest one.
+      - dependency-name: "@types/node"
+        versions: [">= 23"]
