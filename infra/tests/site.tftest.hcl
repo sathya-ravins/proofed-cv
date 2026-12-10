@@ -189,3 +189,31 @@ run "existing_oidc_provider_is_reused" {
     error_message = "No second provider should be planned when one already exists."
   }
 }
+
+run "cost_receipt_runs_monthly_and_writes_one_key" {
+  command = plan
+
+  override_resource {
+    target          = aws_s3_bucket.site
+    values          = { arn = "arn:aws:s3:::proofed-cv-test-site" }
+    override_during = plan
+  }
+
+  assert {
+    condition     = aws_scheduler_schedule.cost_receipt.schedule_expression == "cron(0 6 3 * ? *)"
+    error_message = "The receipt runs once a month, after the previous month settles."
+  }
+
+  assert {
+    condition = contains([
+      for statement in data.aws_iam_policy_document.cost_receipt.statement :
+      one(statement.resources) if statement.sid == "WriteReceiptOnly"
+    ], "arn:aws:s3:::proofed-cv-test-site/cost/last-month.json")
+    error_message = "The receipt Lambda may write only its own object."
+  }
+
+  assert {
+    condition     = aws_lambda_function.cost_receipt.environment[0].variables["PROJECT_TAG"] == "proofed-cv"
+    error_message = "Costs are filtered by the project tag."
+  }
+}

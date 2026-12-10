@@ -105,7 +105,9 @@ jobs:
         run: |
           aws s3 sync dist/_astro "s3://$BUCKET/_astro" \
             --cache-control "public, max-age=31536000, immutable"
-          aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" \
+          # cost/ is written by the cost receipt Lambda, not the build; --delete
+          # would otherwise remove it on every deploy.
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" --exclude "cost/*" \
             --cache-control "public, max-age=0, must-revalidate"
 
       - name: invalidate cached HTML

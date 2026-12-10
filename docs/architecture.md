@@ -46,6 +46,23 @@ flowchart LR
 - `/api/*` uses the CachingDisabled policy and forwards all viewer headers except
   `Host`, since the function URL only answers to its own hostname.
 
+## Cost receipt
+
+- `lambdas/cost_receipt/handler.py` runs at 06:00 UTC on the 3rd of each month from
+  an EventBridge Scheduler schedule. Cost Explorer can take up to a day to settle a
+  month, and each API call costs $0.01.
+- It asks Cost Explorer for last month's unblended cost of resources tagged
+  `project=proofed-cv`, grouped by service, and writes `cost/last-month.json` to the
+  site bucket. CloudFront serves it next to the page; the footer links to it.
+- Lines under one cent are dropped. The total is summed from unrounded amounts and
+  rounded once, so it does not drift from the sum of rounded lines.
+- The role may call `ce:GetCostAndUsage` (Cost Explorer has no resource-level
+  permissions) and `s3:PutObject` on that single key.
+- The deploy job's `s3 sync --delete` excludes `cost/*`, or it would remove the
+  receipt on every deploy.
+- The tag filter only works after `project` is activated as a cost allocation tag in
+  the Billing console. Until then the receipt shows $0.00.
+
 ## Custom domain
 
 Optional. With `domain_name` empty the site is served on the `*.cloudfront.net`

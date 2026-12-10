@@ -71,7 +71,9 @@ Nothing has been deployed yet. Once an AWS account exists:
 2. In GitHub, create the `production` environment with a required reviewer.
 3. Add repository variables from `terraform output`: `AWS_DEPLOY_ROLE_ARN`,
    `SITE_BUCKET`, `DISTRIBUTION_ID`, and `SITE_URL`.
-4. The next green CI run on `main` starts the deploy workflow, which waits for
+4. In the Billing console, activate `project` as a cost allocation tag, or the cost
+   receipt will always show $0.00.
+5. The next green CI run on `main` starts the deploy job, which waits for
    approval. It assumes the deploy role through OIDC; no AWS keys are stored.
 
 See [ADR 0005](docs/decisions/0005-deploy-with-github-oidc.md).
