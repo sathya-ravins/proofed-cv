@@ -70,7 +70,9 @@ resource "aws_iam_role_policy" "counter" {
   policy = data.aws_iam_policy_document.counter.json
 }
 
-resource "aws_lambda_function" "counter" {
+# The only environment variable is the table name, so the default Lambda key is
+# enough (ADR 0003).
+resource "aws_lambda_function" "counter" { # nosemgrep: terraform.aws.security.aws-lambda-environment-unencrypted.aws-lambda-environment-unencrypted
   function_name    = "${var.project}-${var.environment}-counter"
   role             = aws_iam_role.counter.arn
   runtime          = "python3.12"

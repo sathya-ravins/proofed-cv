@@ -17,8 +17,8 @@ Semgrep (`p/default`) reports `aws-insecure-cloudfront-distribution-tls-version`
 `minimum_protocol_version` is `TLSv1` when no custom domain is set.
 
 For the visitor counter (milestone 3), Semgrep also reports
-`aws-dynamodb-table-unencrypted` and `aws-cloudwatch-log-group-unencrypted`: both
-resources use AWS managed encryption rather than a customer managed KMS key.
+`aws-dynamodb-table-unencrypted`, `aws-cloudwatch-log-group-unencrypted` and
+`aws-lambda-environment-unencrypted`: all three use AWS managed encryption rather than a customer managed KMS key.
 
 The project budget is $5 a month (`infra/budget.tf`).
 
@@ -44,7 +44,8 @@ the reason.
   table holds one number that the site shows to every visitor. The logs hold request
   metadata for 14 days. A CMK for each would cost $2 a month, more than the
   function and table together at this traffic, and the log group's key would need a
-  policy granting the CloudWatch Logs service principal.
+  policy granting the CloudWatch Logs service principal. The Lambda's only
+  environment variable is the table name, which is not secret.
 
 ## Consequences
 

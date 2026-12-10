@@ -20,6 +20,9 @@ dev = [
 
 [tool.uv]
 package = false
+# Resolve only releases at least a week old, so a compromised or broken upload
+# has time to be yanked before it reaches the lock file.
+exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100
