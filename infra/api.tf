@@ -1,7 +1,8 @@
 # Visitor counter: DynamoDB table, Lambda with a function URL, and the IAM it
 # needs. CloudFront routes /api/* to the function URL (see site.tf).
 
-resource "aws_dynamodb_table" "visits" {
+# AWS owned key rather than a CMK: the table holds one public number (ADR 0003).
+resource "aws_dynamodb_table" "visits" { # nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
   name         = "${var.project}-${var.environment}-visits"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "pk"
@@ -42,7 +43,9 @@ resource "aws_iam_role" "counter" {
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
-resource "aws_cloudwatch_log_group" "counter" {
+# Encrypted with the CloudWatch Logs service key; a CMK would need its own key
+# policy for the logs service and costs more than the function (ADR 0003).
+resource "aws_cloudwatch_log_group" "counter" { # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
   name              = "/aws/lambda/${var.project}-${var.environment}-counter"
   retention_in_days = 14
 }

@@ -16,6 +16,10 @@ Accepted
 Semgrep (`p/default`) reports `aws-insecure-cloudfront-distribution-tls-version` because
 `minimum_protocol_version` is `TLSv1` when no custom domain is set.
 
+For the visitor counter (milestone 3), Semgrep also reports
+`aws-dynamodb-table-unencrypted` and `aws-cloudwatch-log-group-unencrypted`: both
+resources use AWS managed encryption rather than a customer managed KMS key.
+
 The project budget is $5 a month (`infra/budget.tf`).
 
 ## Decision
@@ -35,6 +39,12 @@ the reason.
   `TLSv1`, and the policy actually served on `*.cloudfront.net` is set by AWS. Once
   `domain_name` is set the distribution uses the ACM certificate with
   `TLSv1.2_2021`, so the suppression only covers the no-domain case.
+
+- Counter table and log group: both are encrypted at rest with AWS managed keys. The
+  table holds one number that the site shows to every visitor. The logs hold request
+  metadata for 14 days. A CMK for each would cost $2 a month, more than the
+  function and table together at this traffic, and the log group's key would need a
+  policy granting the CloudWatch Logs service principal.
 
 ## Consequences
 
