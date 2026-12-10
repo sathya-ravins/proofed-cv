@@ -1,0 +1,29 @@
+id: 1
+slug: proofed-cv
+title: "Cloud Resume and Portfolio Site with Infrastructure as Code"
+domain: "Cloud / DevOps"
+cloud: "AWS (S3, CloudFront, Route 53, ACM, Lambda, DynamoDB)"
+pitch: "A static CV site where every claim links to the evidence that backs it, served from AWS and built entirely by Terraform."
+local: "Astro dev server; Terraform validate and plan against no account; visitor counter API tested with moto."
+logins: ["AWS account for deploy", "Domain registrar (optional)"]
+style:
+  name: "Swiss editorial"
+  framework: "Astro 5, zero client JS by default"
+  notes: "Strict 12-column grid, one grotesque typeface at three weights, black on off-white, a single red accent. No cards, no gradients, no shadows."
+stack:
+  - {name: Astro, area: frontend, why: "Ships plain HTML for a content site, so the page is fast and has nothing to hydrate. Islands allow one interactive widget without a full SPA."}
+  - {name: Terraform, area: infra, why: "Declarative, versioned infrastructure; the plan output shows exactly what will change and cost money before anything is created."}
+  - {name: "AWS S3 + CloudFront", area: hosting, why: "Private bucket behind a CDN with Origin Access Control: cheap, global, HTTPS, and the bucket is never public."}
+  - {name: "AWS Lambda (Python 3.12) + DynamoDB", area: backend, why: "Visitor counter with pay-per-request pricing; atomic UpdateItem avoids race conditions without a server."}
+  - {name: boto3, area: backend, why: "Official AWS SDK for Python, used by the Lambda to talk to DynamoDB."}
+  - {name: "moto", area: testing, why: "Fakes AWS APIs in-process so the Lambda is tested without an account or network."}
+  - {name: pytest, area: testing, why: "Standard Python test runner with fixtures for setting up the fake AWS environment."}
+  - {name: Playwright, area: testing, why: "Real-browser end-to-end check that the counter renders and links resolve."}
+  - {name: "GitHub Actions + OIDC", area: ci, why: "Deploys without storing AWS keys: GitHub gets a short-lived role token per run."}
+unique:
+  - {name: "Proof links", what: "A build step pulls evidence for each CV bullet (commit, CI run, metric file) from the GitHub API and fails the build if a claim has no backing source.", why: "Turns a CV from assertions into verifiable statements; recruiters can click through to the work."}
+  - {name: "Live cost receipt", what: "Footer shows what this site cost to run last month, read from the AWS Cost Explorer API by a scheduled Lambda.", why: "Demonstrates cost awareness, which cloud interviewers ask about, in a visible way."}
+milestones: ["Astro site with content collections", "Terraform: bucket, CDN, certificate, DNS", "Counter Lambda + DynamoDB with tests", "Proof-links build step", "CI/CD with OIDC", "Cost receipt Lambda"]
+concepts: ["Static vs dynamic hosting", "CDN caching and invalidation", "Origin Access Control", "IAM least privilege", "Terraform state and plan", "OIDC federation"]
+interview: ["Why is the S3 bucket not public, and how does CloudFront still read it?", "How does the counter stay correct with two simultaneous visitors?", "What happens to the cache when you deploy?", "How would you roll back a bad deploy?"]
+risks: ["ACM certificates for CloudFront must be in us-east-1", "DNS propagation delays"]
