@@ -23,6 +23,7 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate
+      - run: terraform test
       - run: tflint --recursive
   # A plan/apply job is added once cloud credentials exist, using OIDC
   # (no long-lived keys) and a manual approval on the production environment.

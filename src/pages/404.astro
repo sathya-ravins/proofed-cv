@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Not found" description="This page does not exist.">
+  <main id="main" class="grid">
+    <h1>Not found</h1>
+    <p><a href="/">Back to the CV</a></p>
+  </main>
+</Base>
+
+<style>
+  main {
+    padding-block: var(--space-6);
+    row-gap: var(--space-3);
+  }
+
+  h1,
+  p {
+    grid-column: 1 / -1;
+  }
+
+  h1 {
+    font-size: var(--step-4);
+    font-weight: var(--weight-bold);
+  }
+</style>

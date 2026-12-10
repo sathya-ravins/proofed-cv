@@ -21,6 +21,22 @@ CV content lives in `src/content/entries/`, one Markdown file per role, project 
 degree. Each claim carries a list of evidence pointers (a commit, a CI run, a file in a
 repo, or a URL); the schema is in `src/content.config.ts`.
 
+### Infrastructure
+
+Terraform in `infra/` describes the bucket, CloudFront distribution, certificate and
+DNS. It has not been applied: there is no AWS account yet. The checks below need no
+credentials.
+
+```bash
+cd infra
+terraform init -backend=false
+terraform validate
+terraform test     # plans against a mocked AWS provider and checks security settings
+```
+
+See [docs/architecture.md](docs/architecture.md) for how the pieces fit, and
+[docs/decisions/](docs/decisions/) for the choices behind them.
+
 ## What I learned
 
 ### Technical
