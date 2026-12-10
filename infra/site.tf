@@ -184,6 +184,9 @@ resource "aws_cloudfront_distribution" "site" {
     cloudfront_default_certificate = !local.custom_domain
     acm_certificate_arn            = local.custom_domain ? aws_acm_certificate_validation.site[0].certificate_arn : null
     ssl_support_method             = local.custom_domain ? "sni-only" : null
+    # CloudFront rejects any value but TLSv1 with its default certificate, whose
+    # TLS policy AWS controls. With a custom domain the floor is TLS 1.2 (ADR 0003).
+    # nosemgrep: terraform.aws.security.aws-cloudfront-insecure-tls.aws-insecure-cloudfront-distribution-tls-version
     minimum_protocol_version       = local.custom_domain ? "TLSv1.2_2021" : "TLSv1"
   }
 }

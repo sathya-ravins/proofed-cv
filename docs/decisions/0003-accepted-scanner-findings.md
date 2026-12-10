@@ -1,4 +1,4 @@
-# 3. Two trivy findings accepted for the static site
+# 3. Scanner findings accepted for the static site
 
 Date: 2026-12-10
 
@@ -13,11 +13,15 @@ Accepted
 - AWS-0011: the CloudFront distribution has no WAF.
 - AWS-0132: the bucket uses SSE-S3 instead of a customer managed KMS key.
 
+Semgrep (`p/default`) reports `aws-insecure-cloudfront-distribution-tls-version` because
+`minimum_protocol_version` is `TLSv1` when no custom domain is set.
+
 The project budget is $5 a month (`infra/budget.tf`).
 
 ## Decision
 
-Both are suppressed inline with `#trivy:ignore`, next to a comment giving the reason.
+Each is suppressed inline (`#trivy:ignore`, `# nosemgrep`) next to a comment giving
+the reason.
 
 - WAF: the site is static HTML and CSS. It has no forms, logins or query handling for
   a rule set to protect. An AWS WAF web ACL costs $5 a month before any rules or
@@ -27,6 +31,10 @@ Both are suppressed inline with `#trivy:ignore`, next to a comment giving the re
   nothing that is not already public. A CMK costs $1 a month plus request charges, and
   the key policy would have to grant the CloudFront service principal decrypt rights.
   Server-side encryption with S3 managed keys stays on.
+- TLS version: with `cloudfront_default_certificate = true` the API only accepts
+  `TLSv1`, and the policy actually served on `*.cloudfront.net` is set by AWS. Once
+  `domain_name` is set the distribution uses the ACM certificate with
+  `TLSv1.2_2021`, so the suppression only covers the no-domain case.
 
 ## Consequences
 
