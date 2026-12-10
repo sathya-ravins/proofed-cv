@@ -5,6 +5,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
   # Remote state (S3 + native locking) is switched on once the AWS account exists:
   # backend "s3" { bucket = "...", key = "proofed-cv/terraform.tfstate", region = "eu-west-2", use_lockfile = true }

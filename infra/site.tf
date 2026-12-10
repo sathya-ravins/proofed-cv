@@ -108,7 +108,9 @@ resource "aws_s3_bucket_policy" "site" {
 
 # AWS managed policies; IDs are fixed and documented by AWS.
 locals {
-  cache_policy_caching_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+  cache_policy_caching_optimized               = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+  cache_policy_caching_disabled                = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+  origin_request_policy_all_viewer_except_host = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
 }
 
 resource "aws_cloudfront_response_headers_policy" "site" {
@@ -157,6 +159,20 @@ resource "aws_cloudfront_distribution" "site" { # nosemgrep: terraform.aws.secur
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
   }
 
+  origin {
+    # The function URL output is "https://<id>.lambda-url.<region>.on.aws/".
+    domain_name              = split("/", aws_lambda_function_url.counter.function_url)[2]
+    origin_id                = "counter-api"
+    origin_access_control_id = aws_cloudfront_origin_access_control.counter.id
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
   default_cache_behavior {
     target_origin_id           = "site-bucket"
     viewer_protocol_policy     = "redirect-to-https"
@@ -165,6 +181,18 @@ resource "aws_cloudfront_distribution" "site" { # nosemgrep: terraform.aws.secur
     compress                   = true
     cache_policy_id            = local.cache_policy_caching_optimized
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+  }
+
+  # The counter must never be cached. The Host header is not forwarded because
+  # the function URL only answers to its own hostname.
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "counter-api"
+    viewer_protocol_policy   = "https-only"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.cache_policy_caching_disabled
+    origin_request_policy_id = local.origin_request_policy_all_viewer_except_host
   }
 
   # S3 returns 403 for missing keys when the caller cannot list the bucket.

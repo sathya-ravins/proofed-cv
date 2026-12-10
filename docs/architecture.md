@@ -4,6 +4,8 @@
 flowchart LR
   visitor[Browser] -->|HTTPS| cf[CloudFront<br/>security headers, PriceClass_100]
   cf -->|SigV4 via Origin Access Control| s3[(S3 bucket<br/>private, versioned)]
+  cf -->|/api/* SigV4 via OAC, no cache| fn[Lambda function URL<br/>auth AWS_IAM]
+  fn -->|UpdateItem ADD| ddb[(DynamoDB<br/>on-demand)]
   r53[Route 53 A/AAAA alias] -.-> cf
   acm[ACM certificate<br/>us-east-1] -.-> cf
 ```
@@ -21,6 +23,28 @@ flowchart LR
   `X-Content-Type-Options`, `X-Frame-Options: DENY` and a referrer policy.
 - S3 answers 403 for missing keys because CloudFront cannot list the bucket; the
   distribution maps that to `/404.html` with a 404 status.
+
+## Visitor counter
+
+- `lambdas/counter/handler.py` answers `GET /api/visits` (read) and
+  `POST /api/visits` (count one visit). It runs on Python 3.12, arm64, 128 MB.
+- The function URL uses `AWS_IAM` auth and CloudFront signs requests to it with a
+  second Origin Access Control, so the URL cannot be called directly. Resource
+  policies allow only the `cloudfront.amazonaws.com` principal from this
+  distribution, for both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction`.
+- Because the API is on the site's own origin, the browser needs no CORS and the
+  Content-Security-Policy keeps `connect-src 'self'`.
+- OAC does not hash request bodies for Lambda origins. The page sends the SHA-256 of
+  an empty body in `x-amz-content-sha256` on its POST, or the signature check fails.
+- A visit is one `UpdateItem` with `ADD visits :one`. DynamoDB applies it atomically,
+  so two visitors at the same moment both count. There is no read-then-write.
+- The page widget (branch `wip/visit-counter-widget`) counts the first view per
+  browser session (`sessionStorage`) and only reads the total on reloads. It is not
+  on `main` yet; see "Known issues" in the README.
+- The role can call `GetItem` and `UpdateItem` on this one table and write to its own
+  log group (14-day retention). Nothing else.
+- `/api/*` uses the CachingDisabled policy and forwards all viewer headers except
+  `Host`, since the function URL only answers to its own hostname.
 
 ## Custom domain
 
@@ -41,4 +65,9 @@ the previous object versions and invalidate `/*` on the distribution.
 
 `terraform test` in `infra/` runs `plan` against a mocked AWS provider and asserts the
 security settings above (private bucket, OAC signing, HTTPS redirect, certificate and
-DNS only when a domain is set). No credentials are needed.
+DNS only when a domain is set, signed and uncached API route). No credentials are
+needed.
+
+The Lambda is tested with moto, which fakes DynamoDB in-process. moto does not
+serialise concurrent writes, so the concurrency property is tested by checking that a
+visit makes exactly one `ADD` update and no read, rather than by racing threads.

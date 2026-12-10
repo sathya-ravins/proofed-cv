@@ -8,6 +8,10 @@ mock_provider "aws" {
   mock_data "aws_iam_policy_document" {
     defaults = { json = "{}" }
   }
+  mock_resource "aws_lambda_function_url" {
+    defaults        = { function_url = "https://abc123.lambda-url.eu-west-2.on.aws/" }
+    override_during = plan
+  }
 }
 
 mock_provider "aws" {
@@ -100,5 +104,48 @@ run "custom_domain_gets_certificate_and_alias_records" {
   assert {
     condition     = aws_cloudfront_distribution.site.aliases == toset(["cv.example.com", "www.cv.example.com"])
     error_message = "The distribution must answer on both hostnames."
+  }
+}
+
+run "counter_api_is_private_and_uncached" {
+  command = plan
+
+  assert {
+    condition     = aws_lambda_function_url.counter.authorization_type == "AWS_IAM"
+    error_message = "The function URL must only accept signed requests."
+  }
+
+  assert {
+    condition     = aws_cloudfront_origin_access_control.counter.origin_access_control_origin_type == "lambda"
+    error_message = "CloudFront must sign requests to the function URL."
+  }
+
+  assert {
+    condition = alltrue([
+      for permission in [aws_lambda_permission.cloudfront_url, aws_lambda_permission.cloudfront_invoke] :
+      permission.principal == "cloudfront.amazonaws.com"
+    ])
+    error_message = "Only CloudFront may invoke the counter."
+  }
+
+  assert {
+    condition = anytrue([
+      for origin in aws_cloudfront_distribution.site.origin :
+      origin.domain_name == "abc123.lambda-url.eu-west-2.on.aws"
+    ])
+    error_message = "The API origin must be the bare function URL hostname."
+  }
+
+  assert {
+    condition = one([
+      for behaviour in aws_cloudfront_distribution.site.ordered_cache_behavior :
+      behaviour.cache_policy_id if behaviour.path_pattern == "/api/*"
+    ]) == "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+    error_message = "/api/* must use the CachingDisabled policy."
+  }
+
+  assert {
+    condition     = aws_dynamodb_table.visits.billing_mode == "PAY_PER_REQUEST"
+    error_message = "The counter table must be on-demand."
   }
 }
