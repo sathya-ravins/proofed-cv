@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import VisitCounter from "../components/VisitCounter.astro";
 import Base from "../layouts/Base.astro";
 import { evidenceHref, evidenceLabel } from "../lib/evidence";
 import { byRecency, formatPeriod } from "../lib/period";
@@ -60,6 +61,12 @@ const sections = SECTIONS.map((section) => ({
       ))
     }
   </main>
+
+  <footer class="grid footer">
+    <div class="footer-body">
+      <VisitCounter />
+    </div>
+  </footer>
 </Base>
 
 <style>
@@ -142,10 +149,19 @@ const sections = SECTIONS.map((section) => ({
     margin-right: var(--space-3);
   }
 
+  .footer {
+    padding-block: var(--space-4) var(--space-6);
+  }
+
+  .footer-body {
+    grid-column: 4 / span 8;
+  }
+
   @media (max-width: 48rem) {
     .lede,
     .meta,
-    .body {
+    .body,
+    .footer-body {
       grid-column: 1 / -1;
     }
 
