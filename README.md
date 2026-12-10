@@ -2,7 +2,8 @@
 
 A static CV site where every claim links to the evidence that backs it, served from AWS and built entirely by Terraform.
 
-**Status:** in progress. The design, library choices and build path are in
+**Status:** built and tested locally; not deployed (no AWS account yet). The design,
+library choices, code walkthrough and recorded results are in
 [docs/study-guide.pdf](docs/study-guide.pdf) and [docs/spec.yaml](docs/spec.yaml).
 
 ## Running locally

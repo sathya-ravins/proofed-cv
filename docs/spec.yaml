@@ -11,14 +11,21 @@ style:
   framework: "Astro 5, zero client JS by default"
   notes: "Strict 12-column grid, one grotesque typeface at three weights, black on off-white, a single red accent. No cards, no gradients, no shadows."
 stack:
-  - {name: Astro, area: frontend, why: "Ships plain HTML for a content site, so the page is fast and has nothing to hydrate. Islands allow one interactive widget without a full SPA."}
+  - {name: "Astro 7", area: frontend, why: "Ships plain HTML for a content site, so the page is fast and has nothing to hydrate. Content collections validate every CV entry against a schema at build time. Version 7.4 rather than the planned 5: Astro 5 had critical advisories (ADR 0002)."}
   - {name: Terraform, area: infra, why: "Declarative, versioned infrastructure; the plan output shows exactly what will change and cost money before anything is created."}
   - {name: "AWS S3 + CloudFront", area: hosting, why: "Private bucket behind a CDN with Origin Access Control: cheap, global, HTTPS, and the bucket is never public."}
   - {name: "AWS Lambda (Python 3.12) + DynamoDB", area: backend, why: "Visitor counter with pay-per-request pricing; atomic UpdateItem avoids race conditions without a server."}
   - {name: boto3, area: backend, why: "Official AWS SDK for Python, used by the Lambda to talk to DynamoDB."}
   - {name: "moto", area: testing, why: "Fakes AWS APIs in-process so the Lambda is tested without an account or network."}
   - {name: pytest, area: testing, why: "Standard Python test runner with fixtures for setting up the fake AWS environment."}
-  - {name: Playwright, area: testing, why: "Real-browser end-to-end check that the counter renders and links resolve."}
+  - {name: Playwright, area: testing, why: "Planned: real-browser check that the counter renders. Not added yet, because the counter widget is waiting on an Astro build bug (README, Known issues)."}
+  - {name: Vitest, area: testing, why: "Runs the TypeScript unit tests (date labels, evidence links, proof checks, counter client) with the same Vite pipeline Astro uses."}
+  - {name: "ESLint + typescript-eslint + eslint-plugin-astro", area: quality, why: "Lints .ts and .astro files with the strict rule set; astro check adds type checking for .astro templates."}
+  - {name: "botocore Stubber", area: testing, why: "Checks the Cost Explorer request against AWS's real API model, which moto does not cover well for Cost Explorer."}
+  - {name: uv, area: tooling, why: "Locks the Python dev dependencies in uv.lock and enforces a 7-day release cooldown (exclude-newer)."}
+  - {name: "terraform test", area: testing, why: "Plans the infrastructure against a mocked AWS provider and asserts the security settings, so CI checks them with no account."}
+  - {name: "hashicorp/archive provider", area: infra, why: "Zips each Lambda's source directory at plan time and gives Terraform a hash, so code changes trigger a redeploy."}
+  - {name: "EventBridge Scheduler + Cost Explorer", area: backend, why: "Runs the cost receipt Lambda once a month; Cost Explorer returns last month's spend filtered by the project tag."}
   - {name: "GitHub Actions + OIDC", area: ci, why: "Deploys without storing AWS keys: GitHub gets a short-lived role token per run."}
 unique:
   - {name: "Proof links", what: "A build step pulls evidence for each CV bullet (commit, CI run, metric file) from the GitHub API and fails the build if a claim has no backing source.", why: "Turns a CV from assertions into verifiable statements; recruiters can click through to the work."}
@@ -27,3 +34,44 @@ milestones: ["Astro site with content collections", "Terraform: bucket, CDN, cer
 concepts: ["Static vs dynamic hosting", "CDN caching and invalidation", "Origin Access Control", "IAM least privilege", "Terraform state and plan", "OIDC federation"]
 interview: ["Why is the S3 bucket not public, and how does CloudFront still read it?", "How does the counter stay correct with two simultaneous visitors?", "What happens to the cache when you deploy?", "How would you roll back a bad deploy?"]
 risks: ["ACM certificates for CloudFront must be in us-east-1", "DNS propagation delays"]
+walkthrough:
+  overview: "One Astro page plus two Python Lambdas, all described by Terraform in infra/. Content lives in src/content/entries as Markdown with typed frontmatter. While the page renders, src/lib/proofs.ts checks every claim's evidence and throws if any is missing or broken, which fails the build. In AWS, CloudFront serves the built HTML from a private S3 bucket and sends /api/* to the counter Lambda's function URL; both origins are reached only through Origin Access Control. A scheduled Lambda writes last month's cost to cost/last-month.json in the same bucket. Deploys run from GitHub Actions through an OIDC role that only the production environment can assume."
+  files:
+    - path: src/content.config.ts
+      explanation: "Defines the one content collection. Each entry has a section, optional dates, and a list of claims; each claim has structured evidence (commit, workflow run, repo file, URL) or a pending reason. Zod validates this at build time, so a typo in a date or an evidence kind is a build error, not a broken page."
+      key_lines:
+        - "The evidence union is discriminated by `kind`, so each variant has exactly the fields it needs (a commit needs repo and sha, a URL only href)."
+        - "`pending` must be at least 10 characters: it is shown to readers, so it has to be a real reason."
+    - path: src/lib/proofs.ts
+      explanation: "The proof check. verifyProofs() takes every claim and a mode. offline: each claim needs evidence or a pending reason. online: also calls the GitHub API (or an HTTP HEAD for URLs) for each distinct pointer, and a cited workflow run must have concluded success. strict: also rejects pending claims; the deploy uses this."
+      key_lines:
+        - "Pointers are de-duplicated with a Map keyed on the JSON of the pointer, so ten claims citing one commit make one API call."
+        - "A 404 is reported as 'not found'; any other non-2xx is reported as 'GitHub API <status>', so a rate limit is not mistaken for missing evidence."
+        - "fetch is passed in as a parameter, which is what lets the tests run without a network."
+    - path: src/pages/index.astro
+      explanation: "Loads entries, sorts them newest first, runs the proof check, and renders the sections on a 12-column grid. PROOFS_CHECK and GITHUB_TOKEN come from the environment; an unknown mode is an error rather than a silent fallback."
+    - path: lambdas/counter/handler.py
+      explanation: "Visitor counter for GET and POST /api/visits. A visit is one DynamoDB UpdateItem with ADD visits :one, which DynamoDB applies atomically, so simultaneous visitors cannot overwrite each other's count. The table handle is cached per container with functools.cache, so warm invocations reuse the connection."
+    - path: lambdas/cost_receipt/handler.py
+      explanation: "Computes last month's start and end, asks Cost Explorer for unblended cost filtered by the project tag and grouped by service, drops lines under a cent, and writes the receipt JSON to the site bucket. Amounts are Decimal, and the total is rounded once at the end."
+    - path: infra/site.tf
+      explanation: "Private S3 bucket (all public access blocked, ACLs disabled, versioned, SSE-S3), the CloudFront distribution with two origins, a response headers policy with a strict CSP and HSTS, and the bucket policy that trusts only this distribution via AWS:SourceArn."
+      key_lines:
+        - "Missing objects come back from S3 as 403 because CloudFront cannot list the bucket; custom_error_response turns that into the 404 page."
+        - "/api/* uses the CachingDisabled policy and does not forward Host, because a function URL only answers to its own hostname."
+    - path: infra/github_oidc.tf
+      explanation: "GitHub OIDC provider and the deploy role. The trust policy requires aud sts.amazonaws.com and sub repo:sathya-ravins/proofed-cv:environment:production, so only a job in that protected environment can deploy. The role can sync the bucket and invalidate the distribution, nothing else."
+    - path: infra/tests/site.tftest.hcl
+      explanation: "terraform test runs plan against mock_provider blocks, so no AWS credentials are needed. Each run block asserts one property: bucket is private, OAC signs requests, the API route is uncached and IAM-authenticated, the certificate and DNS appear only with a domain, the deploy role trusts only production, the receipt Lambda can write only its own key."
+      key_lines:
+        - "override_during = plan makes mocked values (the function URL, the bucket ARN) known during plan so assertions can use them."
+        - "This test found a real bug: the first version keyed ACM validation records by values only known after apply, which fails on the first plan."
+    - path: .github/workflows/ci.yml
+      explanation: "Build job: lint, typecheck, unit tests, then a build with PROOFS_CHECK=online using the workflow token. Deploy job: needs build, runs only on pushes to main once AWS_DEPLOY_ROLE_ARN exists, assumes the role through OIDC, syncs dist/ with long cache headers for hashed assets and no-cache for HTML, and invalidates CloudFront."
+results:
+  - {metric: "JavaScript shipped on the CV page", value: "0 files", source: "docs/results/2026-12-10-local-build.md"}
+  - {metric: "index.html size", value: "3,588 bytes (1,248 gzipped)", source: "docs/results/2026-12-10-local-build.md"}
+  - {metric: "TypeScript unit tests", value: "17 passed", source: "docs/results/2026-12-10-local-build.md"}
+  - {metric: "Python tests and line coverage", value: "15 passed, 100% of 67 statements", source: "docs/results/2026-12-10-local-build.md"}
+  - {metric: "terraform test runs (mocked provider)", value: "8 passed", source: "docs/results/2026-12-10-local-build.md"}
+  - {metric: "CI, security and terraform workflows", value: "all success", source: "runs 48672553209, 48672553201, 48672553285"}
