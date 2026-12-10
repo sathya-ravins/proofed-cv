@@ -72,7 +72,7 @@ resource "aws_iam_role_policy" "counter" {
 
 # The only environment variable is the table name, so the default Lambda key is
 # enough (ADR 0003).
-resource "aws_lambda_function" "counter" { # nosemgrep: terraform.aws.security.aws-lambda-environment-unencrypted.aws-lambda-environment-unencrypted
+resource "aws_lambda_function" "counter" {
   function_name    = "${var.project}-${var.environment}-counter"
   role             = aws_iam_role.counter.arn
   runtime          = "python3.12"
@@ -83,7 +83,7 @@ resource "aws_lambda_function" "counter" { # nosemgrep: terraform.aws.security.a
   memory_size      = 128
   timeout          = 3
 
-  environment {
+  environment { # nosemgrep: terraform.aws.security.aws-lambda-environment-unencrypted.aws-lambda-environment-unencrypted
     variables = {
       TABLE_NAME = aws_dynamodb_table.visits.name
     }
