@@ -13,6 +13,14 @@ const evidence = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("url"), href: z.url() }),
 ]);
 
+// A claim with no evidence must say why in `pending`. The page shows that
+// reason next to the claim, and a strict build (the deploy) rejects it.
+const claim = z.object({
+  text: z.string(),
+  evidence: z.array(evidence).default([]),
+  pending: z.string().min(10).optional(),
+});
+
 const entries = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/entries" }),
   schema: z
@@ -22,7 +30,7 @@ const entries = defineCollection({
       organisation: z.string().optional(),
       start: yearMonth.optional(),
       end: z.union([yearMonth, z.literal("present")]).optional(),
-      claims: z.array(z.object({ text: z.string(), evidence: z.array(evidence).default([]) })).min(1),
+      claims: z.array(claim).min(1),
     })
     .refine((entry) => !entry.end || entry.start, { message: "end needs a start", path: ["end"] }),
 });

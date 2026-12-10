@@ -21,6 +21,21 @@ CV content lives in `src/content/entries/`, one Markdown file per role, project 
 degree. Each claim carries a list of evidence pointers (a commit, a CI run, a file in a
 repo, or a URL); the schema is in `src/content.config.ts`.
 
+The build checks those pointers. `PROOFS_CHECK` sets how hard:
+
+| Mode | Where | What fails the build |
+|------|-------|----------------------|
+| `offline` (default) | local | a claim with no evidence and no `pending` reason |
+| `online` | CI on every push | as above, plus any pointer that does not resolve, or a cited CI run that did not succeed |
+| `strict` | deploy | as above, plus any `pending` claim |
+
+```bash
+PROOFS_CHECK=online GITHUB_TOKEN=$(gh auth token) npm run build
+```
+
+The token is needed while the repo is private. See
+[ADR 0004](docs/decisions/0004-proof-check-in-the-page-build.md).
+
 ### Visitor counter Lambda
 
 Needs [uv](https://docs.astral.sh/uv/). Tests run against moto, so no AWS account.

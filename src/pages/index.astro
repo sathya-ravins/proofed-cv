@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import { evidenceHref, evidenceLabel } from "../lib/evidence";
 import { byRecency, formatPeriod } from "../lib/period";
+import { formatProblems, verifyProofs, type ProofMode } from "../lib/proofs";
 
 const SECTIONS = [
   { key: "experience", heading: "Experience" },
@@ -11,6 +12,21 @@ const SECTIONS = [
 ] as const;
 
 const entries = (await getCollection("entries")).map((entry) => entry.data).sort(byRecency);
+
+// The proof check runs while the page renders, on content that has already
+// passed the schema, so a bad claim fails `astro build` like a type error would.
+const PROOF_MODES: readonly ProofMode[] = ["offline", "online", "strict"];
+const requestedMode = process.env["PROOFS_CHECK"] ?? "offline";
+if (!PROOF_MODES.includes(requestedMode as ProofMode)) {
+  throw new Error(`PROOFS_CHECK must be one of ${PROOF_MODES.join(", ")}, got "${requestedMode}"`);
+}
+const problems = await verifyProofs(
+  entries.flatMap((entry) => entry.claims),
+  { mode: requestedMode as ProofMode, fetchFn: fetch, githubToken: process.env["GITHUB_TOKEN"] },
+);
+if (problems.length > 0) {
+  throw new Error(`${problems.length} CV claim(s) failed the proof check:\n${formatProblems(problems)}`);
+}
 const sections = SECTIONS.map((section) => ({
   ...section,
   entries: entries.filter((entry) => entry.section === section.key),
@@ -43,6 +59,7 @@ const sections = SECTIONS.map((section) => ({
                   {entry.claims.map((claim) => (
                     <li>
                       {claim.text}
+                      {claim.pending && <span class="proof pending">Evidence pending: {claim.pending}</span>}
                       {claim.evidence.length > 0 && (
                         <span class="proof">
                           {claim.evidence.map((item) => (
@@ -136,6 +153,10 @@ const sections = SECTIONS.map((section) => ({
   .proof {
     display: block;
     font-size: var(--step--1);
+  }
+
+  .pending {
+    color: var(--ink-muted);
   }
 
   .proof a {
