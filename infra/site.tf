@@ -142,7 +142,7 @@ resource "aws_cloudfront_response_headers_policy" "site" {
 # No WAF: the site is static, takes no input, and a web ACL would cost more per
 # month than the whole $5 budget (ADR 0003).
 #trivy:ignore:AWS-0011
-resource "aws_cloudfront_distribution" "site" {
+resource "aws_cloudfront_distribution" "site" { # nosemgrep: terraform.aws.security.aws-cloudfront-insecure-tls.aws-insecure-cloudfront-distribution-tls-version
   enabled             = true
   is_ipv6_enabled     = true
   http_version        = "http2and3"
@@ -185,8 +185,8 @@ resource "aws_cloudfront_distribution" "site" {
     acm_certificate_arn            = local.custom_domain ? aws_acm_certificate_validation.site[0].certificate_arn : null
     ssl_support_method             = local.custom_domain ? "sni-only" : null
     # CloudFront rejects any value but TLSv1 with its default certificate, whose
-    # TLS policy AWS controls. With a custom domain the floor is TLS 1.2 (ADR 0003).
-    # nosemgrep: terraform.aws.security.aws-cloudfront-insecure-tls.aws-insecure-cloudfront-distribution-tls-version
-    minimum_protocol_version       = local.custom_domain ? "TLSv1.2_2021" : "TLSv1"
+    # TLS policy AWS controls. With a custom domain the floor is TLS 1.2. The
+    # nosemgrep on the resource line covers this setting (ADR 0003).
+    minimum_protocol_version = local.custom_domain ? "TLSv1.2_2021" : "TLSv1"
   }
 }
