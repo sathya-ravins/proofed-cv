@@ -25,10 +25,11 @@ and can leak through a compromised workflow.
 - The role can list the bucket, put and delete objects in it, and create
   invalidations on this distribution. Lambda and infrastructure changes are applied
   with `terraform apply` by a person, not by this role.
-- The workflow runs after CI succeeds on a push to `main` (`workflow_run`), and
-  checks that the triggering run was a push from this repository, because the
-  `branches` filter alone also matches a fork's pull request from a branch named
-  `main`.
+- Deploy is a job in `ci.yml` that `needs` the build job and runs only for pushes to
+  `main`. A first version used a separate workflow triggered by `workflow_run`;
+  Semgrep flagged its checkout of `workflow_run.head_sha`, because the `branches`
+  filter also matches a fork's pull request from a branch named `main`. Keeping
+  deploy in the same workflow removes that pattern instead of guarding it.
 - It builds with `PROOFS_CHECK=strict`, so a pending claim blocks the deploy.
 - Hashed files under `_astro/` get a one-year immutable cache; HTML gets
   `max-age=0, must-revalidate`. The invalidation covers `/*`, which counts as one

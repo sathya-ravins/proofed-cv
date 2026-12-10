@@ -56,3 +56,59 @@ jobs:
 
       - name: style check
         run: bash tools/style-check.sh
+
+  # Publishes dist/ to S3 and invalidates CloudFront. Runs only for pushes to main
+  # after the build job passes, and is skipped until the AWS_DEPLOY_ROLE_ARN
+  # repository variable exists (set from `terraform output deploy_role_arn`).
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    # The role's trust policy only accepts tokens for this environment, and the
+    # environment requires a reviewer, so nothing deploys without an approval.
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: build, rejecting any claim without resolved evidence
+        run: npm run build
+        env:
+          PROOFS_CHECK: strict
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-2
+
+      # Hashed assets never change under the same name, so they cache for a year.
+      # HTML is revalidated on every request so a deploy shows up straight away.
+      - name: upload
+        env:
+          BUCKET: ${{ vars.SITE_BUCKET }}
+        run: |
+          aws s3 sync dist/_astro "s3://$BUCKET/_astro" \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" \
+            --cache-control "public, max-age=0, must-revalidate"
+
+      - name: invalidate cached HTML
+        env:
+          DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"

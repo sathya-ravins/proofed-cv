@@ -58,7 +58,8 @@ hostname and Terraform plans no certificate or DNS. With a domain set it adds:
 
 ## Deploy
 
-`.github/workflows/deploy.yml` runs after CI passes on a push to `main`. It builds
+The `deploy` job in `.github/workflows/ci.yml` runs after the build job passes on a
+push to `main`. It builds
 with `PROOFS_CHECK=strict`, assumes the `github-deploy` role through GitHub's OIDC
 provider (no stored keys), syncs `dist/` to the bucket and invalidates the
 distribution. The role trusts only this repo's `production` environment, which has a
