@@ -1,0 +1,157 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { evidenceHref, evidenceLabel } from "../lib/evidence";
+import { byRecency, formatPeriod } from "../lib/period";
+
+const SECTIONS = [
+  { key: "experience", heading: "Experience" },
+  { key: "projects", heading: "Projects" },
+  { key: "education", heading: "Education" },
+] as const;
+
+const entries = (await getCollection("entries")).map((entry) => entry.data).sort(byRecency);
+const sections = SECTIONS.map((section) => ({
+  ...section,
+  entries: entries.filter((entry) => entry.section === section.key),
+})).filter((section) => section.entries.length > 0);
+---
+
+<Base
+  title="Sathya Ravindra Kumar: CV"
+  description="CV of Sathya Ravindra Kumar. Every claim links to the commit, CI run or file that backs it."
+>
+  <header class="grid masthead">
+    <h1>Sathya Ravindra Kumar</h1>
+    <p class="lede">Cloud and machine learning engineering. Each line below links to the work that backs it.</p>
+  </header>
+
+  <main id="main">
+    {
+      sections.map((section) => (
+        <section class="grid section" aria-labelledby={`h-${section.key}`}>
+          <h2 id={`h-${section.key}`}>{section.heading}</h2>
+          {section.entries.map((entry) => (
+            <article class="entry">
+              <p class="meta">
+                <span>{formatPeriod(entry.start, entry.end)}</span>
+                {entry.organisation && <span>{entry.organisation}</span>}
+              </p>
+              <div class="body">
+                <h3>{entry.title}</h3>
+                <ul class="claims">
+                  {entry.claims.map((claim) => (
+                    <li>
+                      {claim.text}
+                      {claim.evidence.length > 0 && (
+                        <span class="proof">
+                          {claim.evidence.map((item) => (
+                            <a href={evidenceHref(item)}>{evidenceLabel(item)}</a>
+                          ))}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </section>
+      ))
+    }
+  </main>
+</Base>
+
+<style>
+  .masthead {
+    padding-block: var(--space-6) var(--space-5);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  h1 {
+    grid-column: 1 / -1;
+    font-size: var(--step-4);
+    font-weight: var(--weight-bold);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .lede {
+    grid-column: 1 / span 7;
+    margin-top: var(--space-3);
+    font-size: var(--step-1);
+    color: var(--ink-muted);
+  }
+
+  .section {
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--rule);
+    row-gap: var(--space-4);
+  }
+
+  h2 {
+    grid-column: 1 / -1;
+    font-size: var(--step--1);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .entry {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .meta {
+    grid-column: 1 / span 3;
+    display: flex;
+    flex-direction: column;
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .body {
+    grid-column: 4 / span 8;
+  }
+
+  h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+  }
+
+  .claims {
+    margin-top: var(--space-2);
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .claims li {
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--rule);
+  }
+
+  .proof {
+    display: block;
+    font-size: var(--step--1);
+  }
+
+  .proof a {
+    margin-right: var(--space-3);
+  }
+
+  @media (max-width: 48rem) {
+    .lede,
+    .meta,
+    .body {
+      grid-column: 1 / -1;
+    }
+
+    .meta {
+      flex-direction: row;
+      gap: var(--space-3);
+    }
+  }
+</style>

@@ -21,3 +21,6 @@ data/interim/
 *.ckpt
 *.pt
 .DS_Store
+.astro/
+test-results/
+playwright-report/
