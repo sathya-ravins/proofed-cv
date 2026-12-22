@@ -2,7 +2,7 @@
 
 A static CV site where every claim links to the evidence that backs it, served from AWS and built entirely by Terraform.
 
-**Status:** built and tested locally; not deployed (no AWS account yet). The design,
+**Status:** built and tested locally; not deployed. The design,
 library choices, code walkthrough and recorded results are in
 [docs/study-guide.pdf](docs/study-guide.pdf) and [docs/spec.yaml](docs/spec.yaml).
 
@@ -50,7 +50,7 @@ uv run ruff check . && uv run mypy
 ### Infrastructure
 
 Terraform in `infra/` describes the bucket, CloudFront distribution, certificate and
-DNS. It has not been applied: there is no AWS account yet. The checks below need no
+DNS. It has not been applied. The checks below need no
 credentials.
 
 ```bash
@@ -65,7 +65,7 @@ See [docs/architecture.md](docs/architecture.md) for how the pieces fit, and
 
 ## Deploying
 
-Nothing has been deployed yet. Once an AWS account exists:
+Nothing has been deployed yet. With an AWS account:
 
 1. `cd infra`, copy `terraform.tfvars.example` to `terraform.tfvars` and set
    `alert_email` (and `domain_name` if there is one), then `terraform apply`.
