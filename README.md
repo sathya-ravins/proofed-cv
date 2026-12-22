@@ -81,13 +81,9 @@ See [ADR 0005](docs/decisions/0005-deploy-with-github-oidc.md).
 
 ## Known issues
 
-- The visitor counter's page widget is on branch `wip/visit-counter-widget`, not
-  `main`. With Astro 7.4.14, any processed `<script>` in a component makes
-  `astro build` fail with "Cannot find the built path for
-  ...?astro&type=script&index=0&lang.ts". A one-page project with a single
-  `<script>console.log(1)</script>` reproduces it. It is not the Node version (fails
-  on 22.24 and 26.15) or Vite 8.4.2 (fails on 8.4.0 too). Next step: try Astro 7.5
-  once it has a patch release, or report it upstream with the minimal reproduction.
+- The visit counter only shows a number on the deployed site. Locally there is no
+  `/api/visits`, so the footer leaves it out.
+- `npm audit` reports moderate advisories in build tools; none reach the published page.
 
 ## What I learned
 

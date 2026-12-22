@@ -63,6 +63,14 @@ run "cloudfront_uses_oac_and_https" {
     condition     = one(aws_cloudfront_distribution.site.default_cache_behavior).allowed_methods == toset(["GET", "HEAD"])
     error_message = "A static site only needs GET and HEAD."
   }
+
+  assert {
+    condition = strcontains(
+      one(one(aws_cloudfront_response_headers_policy.site.security_headers_config).content_security_policy).content_security_policy,
+      "script-src 'self';",
+    )
+    error_message = "The visit counter needs its own script file allowed, and nothing inline."
+  }
 }
 
 run "no_domain_means_no_certificate_or_dns" {

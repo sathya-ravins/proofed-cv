@@ -18,7 +18,7 @@ stack:
   - {name: boto3, area: backend, why: "Official AWS SDK for Python, used by the Lambda to talk to DynamoDB."}
   - {name: "moto", area: testing, why: "Fakes AWS APIs in-process so the Lambda is tested without an account or network."}
   - {name: pytest, area: testing, why: "Standard Python test runner with fixtures for setting up the fake AWS environment."}
-  - {name: Playwright, area: testing, why: "Planned: real-browser check that the counter renders. Not added yet, because the counter widget is waiting on an Astro build bug (README, Known issues)."}
+  - {name: Playwright, area: testing, why: "Planned: real-browser check in CI. The counter was checked by hand in Chromium under the site's Content-Security-Policy on 2026-12-22."}
   - {name: Vitest, area: testing, why: "Runs the TypeScript unit tests (date labels, evidence links, proof checks, counter client) with the same Vite pipeline Astro uses."}
   - {name: "ESLint + typescript-eslint + eslint-plugin-astro", area: quality, why: "Lints .ts and .astro files with the strict rule set; astro check adds type checking for .astro templates."}
   - {name: "botocore Stubber", area: testing, why: "Checks the Cost Explorer request against AWS's real API model, which moto does not cover well for Cost Explorer."}

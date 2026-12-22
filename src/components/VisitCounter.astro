@@ -1,0 +1,29 @@
+---
+// The only client-side script on the site. Without JavaScript, or before the
+// API answers, the element stays empty rather than showing a made-up number.
+---
+
+<p class="visits" aria-live="polite"><span data-visits></span></p>
+
+<script>
+  import { loadVisits } from "../lib/visits";
+
+  const target = document.querySelector<HTMLElement>("[data-visits]");
+  if (target) {
+    loadVisits(fetch.bind(window), sessionStorage)
+      .then((visits) => {
+        target.textContent = `${visits.toLocaleString("en-GB")} ${visits === 1 ? "visit" : "visits"}`;
+      })
+      .catch(() => {
+        // The counter is decoration; a failed call leaves the footer blank.
+      });
+  }
+</script>
+
+<style>
+  .visits {
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+    min-height: 1.5em;
+  }
+</style>

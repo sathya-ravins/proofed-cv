@@ -34,3 +34,14 @@ fails on HIGH and CRITICAL, so these versions could not ship.
   into a build failure.
 - Starting on a current major means no migration later, but fewer answers online
   for Astro 7 specifics than for 5.
+
+## Update, 2026-12-22
+
+Moved to Astro 7.5.1. In 7.4.14, any `<script>` in a component made `astro build` fail
+with "Cannot find the built path for ...?astro&type=script", which kept the visit
+counter on a branch. A one-page project reproduced it on 7.4.14 and builds on 7.5.
+
+The page now has one client script. Astro inlines small scripts and the site's
+Content-Security-Policy allows none, so the script would have been blocked once
+deployed. `assetsInlineLimit: 0` keeps it in its own file and the policy allows
+`script-src 'self'`.

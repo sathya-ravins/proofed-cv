@@ -12,8 +12,9 @@ flowchart LR
 
 ## Static site
 
-- Astro builds `src/` into plain HTML and one CSS file in `dist/`. There is no client
-  JavaScript on the CV page.
+- Astro builds `src/` into plain HTML and one CSS file in `dist/`. The one
+  client script is the visit counter, in its own file because the Content-Security-Policy
+  allows `script-src 'self'` and no inline scripts.
 - `dist/` is copied to a private S3 bucket. All four public access blocks are on and
   ACLs are disabled, so the only reader is CloudFront.
 - CloudFront signs each origin request with Origin Access Control. The bucket policy
@@ -38,9 +39,9 @@ flowchart LR
   an empty body in `x-amz-content-sha256` on its POST, or the signature check fails.
 - A visit is one `UpdateItem` with `ADD visits :one`. DynamoDB applies it atomically,
   so two visitors at the same moment both count. There is no read-then-write.
-- The page widget (branch `wip/visit-counter-widget`) counts the first view per
-  browser session (`sessionStorage`) and only reads the total on reloads. It is not
-  on `main` yet; see "Known issues" in the README.
+- The page widget (`src/components/VisitCounter.astro`) counts the first view per
+  browser session (`sessionStorage`) and only reads the total on reloads. If the
+  call fails the footer leaves the number out.
 - The role can call `GetItem` and `UpdateItem` on this one table and write to its own
   log group (14-day retention). Nothing else.
 - `/api/*` uses the CachingDisabled policy and forwards all viewer headers except

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import VisitCounter from "../components/VisitCounter.astro";
 import Base from "../layouts/Base.astro";
 import { evidenceHref, evidenceLabel } from "../lib/evidence";
 import { byRecency, formatPeriod } from "../lib/period";
@@ -79,10 +80,13 @@ const sections = SECTIONS.map((section) => ({
   </main>
 
   <footer class="grid footer">
-    <p class="footer-body">
-      What this site cost to run last month: <a href="/cost/last-month.json">AWS cost receipt</a> (JSON,
-      updated on the 3rd of each month).
-    </p>
+    <div class="footer-body">
+      <p>
+        What this site cost to run last month: <a href="/cost/last-month.json">AWS cost receipt</a> (JSON,
+        updated on the 3rd of each month).
+      </p>
+      <VisitCounter />
+    </div>
   </footer>
 </Base>
 
