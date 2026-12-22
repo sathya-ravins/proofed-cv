@@ -28,6 +28,11 @@ const problems = await verifyProofs(
 if (problems.length > 0) {
   throw new Error(`${problems.length} CV claim(s) failed the proof check:\n${formatProblems(problems)}`);
 }
+
+// The cost receipt and the visit counter are AWS Lambdas, so the copy on GitHub Pages
+// leaves them out.
+const onAws = process.env["DEPLOY_TARGET"] !== "pages";
+
 const sections = SECTIONS.map((section) => ({
   ...section,
   entries: entries.filter((entry) => entry.section === section.key),
@@ -81,11 +86,22 @@ const sections = SECTIONS.map((section) => ({
 
   <footer class="grid footer">
     <div class="footer-body">
-      <p>
-        What this site cost to run last month: <a href="/cost/last-month.json">AWS cost receipt</a> (JSON,
-        updated on the 3rd of each month).
-      </p>
-      <VisitCounter />
+      {
+        onAws ? (
+          <>
+            <p>
+              What this site cost to run last month: <a href="/cost/last-month.json">AWS cost receipt</a> (JSON,
+              updated on the 3rd of each month).
+            </p>
+            <VisitCounter />
+          </>
+        ) : (
+          <p>
+            Built from <a href="https://github.com/sathya-ravins/proofed-cv">sathya-ravins/proofed-cv</a>. The build
+            fails if a link above stops resolving.
+          </p>
+        )
+      }
     </div>
   </footer>
 </Base>

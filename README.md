@@ -2,7 +2,8 @@
 
 A static CV site where every claim links to the evidence that backs it, served from AWS and built entirely by Terraform.
 
-**Status:** built and tested locally; not deployed. The design,
+**Live:** <https://sathya-ravins.github.io/proofed-cv/> (GitHub Pages, without the visit
+counter and cost receipt). The AWS version is built and tested but not deployed. The design,
 library choices, code walkthrough and recorded results are in
 [docs/study-guide.pdf](docs/study-guide.pdf) and [docs/spec.yaml](docs/spec.yaml).
 
@@ -65,7 +66,16 @@ See [docs/architecture.md](docs/architecture.md) for how the pieces fit, and
 
 ## Deploying
 
-Nothing has been deployed yet. With an AWS account:
+### GitHub Pages
+
+Every green push to `main` publishes the site through the `pages` job in `ci.yml`. The
+build uses `DEPLOY_TARGET=pages`, which sets the `/proofed-cv/` base path and leaves out
+the visit counter and the cost receipt, since both are AWS Lambdas
+([ADR 0006](docs/decisions/0006-a-free-copy-on-github-pages.md)).
+
+### AWS
+
+Not deployed yet. With an AWS account:
 
 1. `cd infra`, copy `terraform.tfvars.example` to `terraform.tfvars` and set
    `alert_email` (and `domain_name` if there is one), then `terraform apply`.
